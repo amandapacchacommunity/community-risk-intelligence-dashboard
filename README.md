@@ -1,24 +1,39 @@
-# Synthetic Enterprise Risk Register
+# Community Risk Intelligence Dashboard (2025)
 
-This project recreates an enterprise risk register using fully synthetic data for portfolio and GitHub demonstration purposes.
+## Overview
+This project demonstrates how open data concepts, simulated risk registers, and analytics can be used to identify community risk patterns and support better decision-making.
 
-## Project Overview
-The repository includes a sample risk dataset and a basic Python script for summarizing risks by category.
+The dashboard is designed to show how risk intelligence can inform public-sector planning, community programs, and institutional monitoring.
 
-## Files
-- `data/synthetic_risk_register.csv` — synthetic risk register dataset
-- `src/generate_data.py` — simple Python analysis script
-- `README.md` — project documentation
+## What This Demonstrates
+- Community risk pattern analysis
+- Risk register modeling
+- Public-sector decision support
+- Dashboard-based insight generation
+- Translation of risk data into practical planning information
 
-## Example Use Case
-This project demonstrates how risk data can be organized and analyzed for operational, financial, compliance, and strategic reporting.
+## Key Features
+- Simulated community risk dataset
+- Interactive visualizations
+- Risk category summaries
+- Monitoring and planning indicators
+- Public-facing dashboard format
 
-## Skills Demonstrated
-- Python
-- Pandas
-- Data analysis
-- Risk reporting
-- GitHub project organization
+## Example Use Cases
+This type of model could support:
+- Community program planning
+- Public-sector resource allocation
+- Institutional risk monitoring
+- Local government or nonprofit strategy
+- Executive reporting
 
-## Note
-All data in this repository is synthetic and created for demonstration purposes only.
+## Data Note
+All data is synthetic or simulated for demonstration purposes only.
+
+## About This Work
+This project is part of a broader portfolio focused on institutional strategy, governance, analytics, and risk intelligence.
+
+## Author
+Amanda Paccha  
+Institutional Strategy, Governance & Decision Support  
+GitHub: https://github.com/amandapacchacommunity
