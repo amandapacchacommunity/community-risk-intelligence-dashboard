@@ -49,24 +49,29 @@ DISPLAY_NAMES = {
     "priority_level": "Priority",
     "risk_score": "Opportunity Score",
     "risk_level": "Tier",
+    "title": "Opportunity",
+    "why_opportunity": "Why it's an opportunity",
+    "next_step": "Next step",
 }
+
+TIER_ICONS = {"Top": "🟥", "Promising": "🟦", "Emerging": "⬜"}
 
 # ---------- Load data ----------
 @st.cache_data
 def load_data():
-    df = pd.read_csv("data/synthetic_risk_register.csv")
+    df = pd.read_csv("data/community_opportunity_register.csv")
 
-    numeric_cols = ["impact_level", "probability_level", "priority_level"]
-    for col in numeric_cols:
-        if col in df.columns:
-            df[col] = pd.to_numeric(df[col], errors="coerce")
-
-    if "owner" not in df.columns:
-        default_owners = [
-            "IT", "Finance", "Operations", "Strategy", "Facilities",
-            "HR", "Safety", "Compliance", "Security", "Communications"
-        ]
-        df["owner"] = (default_owners * ((len(df) // len(default_owners)) + 1))[:len(df)]
+    # Map to the internal column names used throughout the app
+    df = df.rename(columns={
+        "opportunity_id": "risk_id",
+        "category": "risk_category",
+        "description": "risk_description",
+        "lead": "owner",
+        "impact": "impact_level",
+        "readiness": "probability_level",
+    })
+    for col in ["impact_level", "probability_level"]:
+        df[col] = pd.to_numeric(df[col], errors="coerce")
 
     # Opportunity score = impact x readiness
     df["risk_score"] = df["impact_level"] * df["probability_level"]
@@ -190,6 +195,47 @@ CSV export update to match.
 """
     )
 
+
+def opportunity_card(row):
+    with st.container(border=True):
+        st.caption(f"{row['risk_id']} · {row['risk_category']} · Lead: {row['owner']}")
+        st.markdown(f"#### {row['title']}")
+        st.markdown(
+            f"{TIER_ICONS.get(row['risk_level'], '')} **{row['risk_level']}** · "
+            f"Score **{int(row['risk_score'])}**/25 · Impact {int(row['impact_level'])} · "
+            f"Readiness {int(row['probability_level'])}"
+        )
+        st.markdown(f"**Why it's an opportunity:** {row['why_opportunity']}")
+        st.markdown(f"**Next step:** {row['next_step']}")
+
+
+# ---------- Spotlight ----------
+st.markdown("---")
+st.subheader("Opportunity Spotlight")
+st.caption("Top-tier opportunities (score 15+): high impact and ready to act on now.")
+
+spotlight = filtered_df[filtered_df["risk_level"] == "Top"].sort_values(
+    ["risk_score", "impact_level"], ascending=False
+)
+if spotlight.empty:
+    st.info("No Top-tier opportunities match the current filters.")
+else:
+    cols = st.columns(2)
+    for i, (_, row) in enumerate(spotlight.iterrows()):
+        with cols[i % 2]:
+            opportunity_card(row)
+
+# ---------- Explore any opportunity ----------
+st.subheader("Explore an Opportunity")
+if not filtered_df.empty:
+    ordered = filtered_df.sort_values("risk_score", ascending=False)
+    labels = {
+        f"{r['title']} ({r['risk_level']}, score {int(r['risk_score'])})": idx
+        for idx, r in ordered.iterrows()
+    }
+    choice = st.selectbox("Pick an opportunity to see why it matters and what comes next", list(labels))
+    opportunity_card(filtered_df.loc[labels[choice]])
+
 st.markdown("---")
 
 # ---------- Row 1 ----------
@@ -250,7 +296,8 @@ with left2:
     st.subheader("5x5 Opportunity Matrix")
     st.caption(
         "Numbers are counts of opportunities. Right = more impact, up = more readiness. "
-        "Terracotta = Top tier (score 15+); darker blue = Promising; pale blue = Emerging."
+        "Terracotta = Top tier (score 15+); darker blue = Promising; pale blue = Emerging. "
+        "Hover over a cell to see which opportunities are in it."
     )
 
     matrix_df = pd.DataFrame(
@@ -273,9 +320,11 @@ with left2:
     # Continuous score (1-25) so the blues deepen gradually toward the top-right
     z_values = []
     text_values = []
+    hover_values = []
     for readiness in range(5, 0, -1):
         row_z = []
         row_text = []
+        row_hover = []
         for impact in range(1, 6):
             match = matrix_df[
                 (matrix_df["probability_level"] == readiness) &
@@ -283,8 +332,14 @@ with left2:
             ].iloc[0]
             row_z.append(readiness * impact)
             row_text.append(str(int(match["count"])))
+            names = filtered_df[
+                (filtered_df["probability_level"] == readiness) &
+                (filtered_df["impact_level"] == impact)
+            ]["title"].tolist()
+            row_hover.append("<br>".join("• " + n for n in names) if names else "None")
         z_values.append(row_z)
         text_values.append(row_text)
+        hover_values.append(row_hover)
 
     fig_matrix = go.Figure(
         data=go.Heatmap(
@@ -309,7 +364,8 @@ with left2:
             xgap=3,
             ygap=3,
             showscale=False,
-            hovertemplate="Impact: %{x}<br>Readiness: %{y}<br>Opportunities: %{text}<extra></extra>"
+            customdata=hover_values,
+            hovertemplate="Impact %{x} × Readiness %{y}<br>%{customdata}<extra></extra>"
         )
     )
 
@@ -324,14 +380,14 @@ with left2:
     st.plotly_chart(fig_matrix, use_container_width=True, theme=None)
 
 with right2:
-    st.subheader("Top Opportunities")
+    st.subheader("Ranked Opportunities")
     st.caption("The seven highest-scoring opportunities. Ties are broken by impact, then readiness.")
     if not filtered_df.empty:
         top = (
             filtered_df.sort_values(
                 ["risk_score", "impact_level", "probability_level"],
                 ascending=[False, False, False]
-            )[["risk_id", "risk_category", "owner", "risk_score", "risk_level"]]
+            )[["title", "risk_category", "risk_score", "risk_level"]]
             .head(7)
             .rename(columns=DISPLAY_NAMES)
         )
@@ -374,13 +430,16 @@ st.caption("The full list behind every chart, sorted by score. Click a column he
 
 display_cols = [
     "risk_id",
+    "title",
     "risk_category",
-    "risk_description",
     "owner",
     "impact_level",
     "probability_level",
     "risk_score",
-    "risk_level"
+    "risk_level",
+    "why_opportunity",
+    "next_step",
+    "risk_description",
 ]
 existing_cols = [col for col in display_cols if col in filtered_df.columns]
 
