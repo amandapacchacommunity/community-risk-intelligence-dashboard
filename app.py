@@ -38,11 +38,12 @@ def style_fig(fig, height):
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
         margin=dict(t=30, l=60, r=20, b=50),
-        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0, title_text=""),
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0, title_text="",
+                    traceorder="normal"),
         hoverlabel=dict(bgcolor="white", font_color=INK),
     )
-    fig.update_xaxes(gridcolor="rgba(137,132,120,0.2)", linecolor=STONE, zeroline=False)
-    fig.update_yaxes(gridcolor="rgba(137,132,120,0.2)", linecolor=STONE, zeroline=False)
+    fig.update_xaxes(gridcolor="rgba(137,132,120,0.2)", linecolor=STONE, zeroline=False, automargin=True)
+    fig.update_yaxes(gridcolor="rgba(137,132,120,0.2)", linecolor=STONE, zeroline=False, automargin=True)
     return fig
 
 
@@ -377,7 +378,8 @@ with left2:
         hovertemplate="%{y}<br>Still needed: $%{x:.2f}M<extra></extra>",
     ))
     fig_f.update_layout(barmode="stack", bargap=0.35)
-    fig_f.update_xaxes(title="Millions of dollars", tickprefix="$", ticksuffix="M")
+    fig_f.update_xaxes(title="Millions of dollars", tickprefix="$", ticksuffix="M",
+                       range=[0, fund["total"].max() / 1e6 * 1.18])
     fig_f.update_yaxes(title="")
     show_chart(fig_f, 420)
 
@@ -426,7 +428,7 @@ with left3:
         hovertemplate="%{y}<br>%{x:,} residents<br>%{customdata} opportunities<extra></extra>",
     ))
     fig_e.update_layout(bargap=0.35)
-    fig_e.update_xaxes(title="Estimated residents reached", range=[0, hood["residents"].max() * 1.35])
+    fig_e.update_xaxes(title="Estimated residents reached", range=[0, hood["residents"].max() * 1.45])
     fig_e.update_yaxes(title="")
     show_chart(fig_e, 420)
 
@@ -481,7 +483,7 @@ with right4:
     fig_l.add_vline(x=15, line=dict(color=TERRACOTTA, dash="dot", width=1))
     fig_l.add_annotation(x=15, y=1.02, yref="paper", text="Top tier", showarrow=False,
                          font=dict(color=TERRACOTTA, size=11), xanchor="left")
-    fig_l.update_xaxes(title="Average opportunity score", range=[0, 25])
+    fig_l.update_xaxes(title="Average opportunity score", range=[0, 26])
     fig_l.update_yaxes(title="")
     show_chart(fig_l, 420)
 
