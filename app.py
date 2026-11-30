@@ -291,7 +291,7 @@ with left:
     # Shaded quick-win zone and guide lines drawn as traces so they sit correctly on the log axis
     fig_q.add_trace(go.Scatter(
         x=[x_lo, median_cpr, median_cpr, x_lo, x_lo], y=[14.5, 14.5, 25.9, 25.9, 14.5],
-        fill="toself", fillcolor="rgba(167,77,54,0.08)", line=dict(width=0),
+        mode="lines", fill="toself", fillcolor="rgba(167,77,54,0.08)", line=dict(width=0),
         hoverinfo="skip", showlegend=False,
     ))
     fig_q.add_trace(go.Scatter(x=[median_cpr, median_cpr], y=[0, 26], mode="lines",
@@ -447,6 +447,8 @@ with right3:
         fig_t.add_trace(go.Bar(
             y=d["title"], x=d["months_to_launch"], orientation="h", name=tier,
             marker=dict(color=TIER_COLORS[tier], line=dict(color=SURFACE, width=2)),
+            text=d["months_to_launch"], textposition="outside", textfont=dict(color=INK, size=11),
+            cliponaxis=False,
             hovertemplate="%{y}<br>%{x} months to launch<extra>" + tier + "</extra>",
         ))
     fig_t.update_layout(barmode="overlay", bargap=0.3)
