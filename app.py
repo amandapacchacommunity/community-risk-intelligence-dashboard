@@ -131,10 +131,64 @@ promising_count = len(filtered_df[filtered_df["risk_level"] == "Promising"])
 avg_score = round(filtered_df["risk_score"].mean(), 1) if total > 0 else 0
 
 c1, c2, c3, c4 = st.columns(4)
-c1.metric("Active Opportunities", total)
-c2.metric("Top Opportunities", top_count)
-c3.metric("Promising", promising_count)
-c4.metric("Avg Opportunity Score", avg_score)
+c1.metric(
+    "Active Opportunities", total,
+    help="How many opportunities match the filters in the sidebar."
+)
+c2.metric(
+    "Top Opportunities", top_count,
+    help="Score 15–25: high impact and ready to act. Candidates to fund or launch now."
+)
+c3.metric(
+    "Promising", promising_count,
+    help="Score 8–14: worth developing. Usually needs partners, planning, or funding to get ready."
+)
+c4.metric(
+    "Avg Opportunity Score", avg_score,
+    help="Average of impact × readiness across the filtered list, on a 1–25 scale."
+)
+
+if total > 0:
+    if avg_score >= 15:
+        band = "the **Top** range (15–25): the portfolio is mostly high-impact and ready to move"
+    elif avg_score >= 8:
+        band = "the **Promising** range (8–14): solid potential, with some work needed before launch"
+    else:
+        band = "the **Emerging** range (1–7): early ideas that need more groundwork"
+    share_top = round(top_count / total * 100)
+    st.caption(
+        f"Reading the numbers: an average score of {avg_score} sits in {band}. "
+        f"{share_top}% of the filtered opportunities are Top tier."
+    )
+
+with st.expander("How to read this dashboard", expanded=False):
+    st.markdown(
+        """
+**What this is.** A simulated register of community opportunities. Each one is rated on two 1–5 scales:
+
+- **Impact**: how much difference it would make for the community (1 = small, 5 = transformational).
+- **Readiness**: how prepared we are to act (1 = idea stage, 5 = partners, funding, and plan in place).
+
+**Opportunity Score = Impact × Readiness**, so scores run from 1 to 25.
+
+| Tier | Score | What it means | Typical next step |
+|---|---|---|---|
+| 🟥 **Top** | 15–25 | High impact and ready to go | Fund, launch, or scale now |
+| 🟦 **Promising** | 8–14 | Real potential, not fully ready | Build partnerships, secure funding, plan |
+| ⬜ **Emerging** | 1–7 | Early-stage or limited reach | Watch, research, revisit next cycle |
+
+**How to read the 5×5 matrix.** Each cell counts how many opportunities share that impact and readiness rating.
+Move **right** for more impact and **up** for more readiness. Terracotta cells in the top-right are the
+strongest candidates. A big number in a blue cell just below them means a group that is close to
+Top tier and may only need a readiness boost (a partner, a grant, a pilot).
+
+**Example.** An opportunity rated Impact 5 and Readiness 3 scores 15, so it is Top tier.
+The same idea at Readiness 2 scores 10 and falls back to Promising until it is better prepared.
+
+**Using the filters.** Narrow by category, tier, or lead in the sidebar. Every chart, number, and the
+CSV export update to match.
+"""
+    )
 
 st.markdown("---")
 
@@ -143,6 +197,7 @@ left, right = st.columns([1, 1])
 
 with left:
     st.subheader("Opportunities by Category")
+    st.caption("Count of opportunities in each category. Taller bars show where the most activity is, not necessarily the best opportunities.")
     if not filtered_df.empty:
         category_counts = (
             filtered_df.groupby("risk_category")["risk_id"]
@@ -169,6 +224,7 @@ with left:
 
 with right:
     st.subheader("Opportunity Tier Mix")
+    st.caption("Share of opportunities in each tier. A larger terracotta slice means more are ready to act on now.")
     if not filtered_df.empty:
         tier_mix = filtered_df["risk_level"].value_counts().reset_index()
         tier_mix.columns = ["tier", "count"]
@@ -192,7 +248,10 @@ left2, right2 = st.columns([1.2, 1])
 
 with left2:
     st.subheader("5x5 Opportunity Matrix")
-    st.caption("Impact × readiness. Top-right cells are high-impact opportunities ready to move now.")
+    st.caption(
+        "Numbers are counts of opportunities. Right = more impact, up = more readiness. "
+        "Terracotta = Top tier (score 15+); darker blue = Promising; pale blue = Emerging."
+    )
 
     matrix_df = pd.DataFrame(
         [(p, i) for p in range(1, 6) for i in range(1, 6)],
@@ -266,6 +325,7 @@ with left2:
 
 with right2:
     st.subheader("Top Opportunities")
+    st.caption("The seven highest-scoring opportunities. Ties are broken by impact, then readiness.")
     if not filtered_df.empty:
         top = (
             filtered_df.sort_values(
@@ -281,6 +341,10 @@ with right2:
 
 # ---------- Row 3 ----------
 st.subheader("Opportunity Score by Lead")
+st.caption(
+    "Average score of the opportunities each lead owns. Above 15 means a lead's work is mostly Top tier; "
+    "below 8 suggests early-stage work that may need support."
+)
 if not filtered_df.empty:
     owner_scores = (
         filtered_df.groupby("owner", as_index=False)["risk_score"]
@@ -306,6 +370,7 @@ else:
 
 # ---------- Detailed table ----------
 st.subheader("Opportunity Register")
+st.caption("The full list behind every chart, sorted by score. Click a column header to re-sort.")
 
 display_cols = [
     "risk_id",
