@@ -31,7 +31,7 @@ def style_fig(fig, height):
         font=dict(color=INK),
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
-        margin=dict(t=20, l=10, r=10, b=10),
+        margin=dict(t=20, l=60, r=10, b=50),
     )
     fig.update_xaxes(gridcolor="rgba(137,132,120,0.25)", linecolor=STONE)
     fig.update_yaxes(gridcolor="rgba(137,132,120,0.25)", linecolor=STONE)
