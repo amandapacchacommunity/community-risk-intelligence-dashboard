@@ -4,10 +4,52 @@ import plotly.graph_objects as go
 import plotly.express as px
 
 st.set_page_config(
-    page_title="Enterprise Risk Dashboard",
-    page_icon="📊",
+    page_title="Community Opportunity Intelligence Board",
+    page_icon="🌱",
     layout="wide"
 )
+
+# ---------- Palette ----------
+TERRACOTTA = "#A74D36"
+DEEP_SKY = "#46869B"
+SKY = "#6AA9BF"
+PALE_SKY = "#87C9E0"
+STONE = "#898478"
+INK = "#1F1E0E"
+
+TIER_COLORS = {
+    "Top": TERRACOTTA,
+    "Promising": DEEP_SKY,
+    "Emerging": PALE_SKY,
+}
+TIER_ORDER = ["Top", "Promising", "Emerging"]
+
+
+def style_fig(fig, height):
+    fig.update_layout(
+        height=height,
+        font=dict(color=INK),
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        margin=dict(t=20, l=10, r=10, b=10),
+    )
+    fig.update_xaxes(gridcolor="rgba(137,132,120,0.25)", linecolor=STONE)
+    fig.update_yaxes(gridcolor="rgba(137,132,120,0.25)", linecolor=STONE)
+    return fig
+
+
+# Friendly column names for tables and export
+DISPLAY_NAMES = {
+    "risk_id": "Opportunity ID",
+    "risk_category": "Category",
+    "risk_description": "Description",
+    "owner": "Opportunity Lead",
+    "impact_level": "Impact",
+    "probability_level": "Readiness",
+    "priority_level": "Priority",
+    "risk_score": "Opportunity Score",
+    "risk_level": "Tier",
+}
 
 # ---------- Load data ----------
 @st.cache_data
@@ -26,41 +68,48 @@ def load_data():
         ]
         df["owner"] = (default_owners * ((len(df) // len(default_owners)) + 1))[:len(df)]
 
+    # Opportunity score = impact x readiness
     df["risk_score"] = df["impact_level"] * df["probability_level"]
 
-    def classify_risk(score):
+    def classify(score):
         if score >= 15:
-            return "High"
+            return "Top"
         elif score >= 8:
-            return "Medium"
-        return "Low"
+            return "Promising"
+        return "Emerging"
 
-    df["risk_level"] = df["risk_score"].apply(classify_risk)
+    df["risk_level"] = df["risk_score"].apply(classify)
     return df
 
 df = load_data()
 
 # ---------- Sidebar ----------
-st.sidebar.title("Enterprise Risk")
-st.sidebar.caption("Interactive monitoring dashboard")
+st.sidebar.title("Opportunity Board")
+st.sidebar.caption("Interactive community opportunity dashboard")
 
 selected_categories = st.sidebar.multiselect(
-    "Risk Category",
+    "Category",
     options=sorted(df["risk_category"].dropna().unique()),
     default=sorted(df["risk_category"].dropna().unique())
 )
 
 selected_levels = st.sidebar.multiselect(
-    "Risk Level",
-    options=["High", "Medium", "Low"],
-    default=["High", "Medium", "Low"]
+    "Tier",
+    options=TIER_ORDER,
+    default=TIER_ORDER
 )
 
 selected_owners = st.sidebar.multiselect(
-    "Owner",
+    "Opportunity Lead",
     options=sorted(df["owner"].dropna().unique()),
     default=sorted(df["owner"].dropna().unique())
 )
+
+st.sidebar.markdown("---")
+st.sidebar.markdown(
+    "[View code on GitHub](https://github.com/amandapacchacommunity/community-risk-intelligence-dashboard)"
+)
+st.sidebar.caption("All data is simulated for demonstration purposes.")
 
 filtered_df = df[
     (df["risk_category"].isin(selected_categories)) &
@@ -69,20 +118,23 @@ filtered_df = df[
 ].copy()
 
 # ---------- Header ----------
-st.title("Enterprise Risk Dashboard")
-st.markdown("Executive overview of synthetic enterprise risk exposure and prioritization.")
+st.title("Community Opportunity Intelligence Board")
+st.markdown(
+    "Simulated community data turned into planning signals: where to invest, "
+    "partner, and act next, scored by impact and readiness."
+)
 
 # ---------- KPIs ----------
-total_risks = len(filtered_df)
-high_risks = len(filtered_df[filtered_df["risk_level"] == "High"])
-medium_risks = len(filtered_df[filtered_df["risk_level"] == "Medium"])
-avg_score = round(filtered_df["risk_score"].mean(), 1) if total_risks > 0 else 0
+total = len(filtered_df)
+top_count = len(filtered_df[filtered_df["risk_level"] == "Top"])
+promising_count = len(filtered_df[filtered_df["risk_level"] == "Promising"])
+avg_score = round(filtered_df["risk_score"].mean(), 1) if total > 0 else 0
 
 c1, c2, c3, c4 = st.columns(4)
-c1.metric("Total Risks", total_risks)
-c2.metric("High Risks", high_risks)
-c3.metric("Medium Risks", medium_risks)
-c4.metric("Avg Risk Score", avg_score)
+c1.metric("Active Opportunities", total)
+c2.metric("Top Opportunities", top_count)
+c3.metric("Promising", promising_count)
+c4.metric("Avg Opportunity Score", avg_score)
 
 st.markdown("---")
 
@@ -90,53 +142,57 @@ st.markdown("---")
 left, right = st.columns([1, 1])
 
 with left:
-    st.subheader("Risk Distribution by Category")
+    st.subheader("Opportunities by Category")
     if not filtered_df.empty:
         category_counts = (
             filtered_df.groupby("risk_category")["risk_id"]
             .count()
-            .reset_index(name="risk_count")
-            .sort_values("risk_count", ascending=False)
+            .reset_index(name="count")
+            .sort_values("count", ascending=False)
         )
 
         fig_bar = px.bar(
             category_counts,
             x="risk_category",
-            y="risk_count",
-            text="risk_count"
+            y="count",
+            text="count",
+            color_discrete_sequence=[DEEP_SKY],
         )
         fig_bar.update_layout(
             xaxis_title="Category",
-            yaxis_title="Number of Risks",
+            yaxis_title="Number of Opportunities",
             showlegend=False,
-            height=420
         )
-        st.plotly_chart(fig_bar, use_container_width=True)
+        st.plotly_chart(style_fig(fig_bar, 420), use_container_width=True, theme=None)
     else:
         st.warning("No category data available.")
 
 with right:
-    st.subheader("Risk Level Mix")
+    st.subheader("Opportunity Tier Mix")
     if not filtered_df.empty:
-        risk_mix = filtered_df["risk_level"].value_counts().reset_index()
-        risk_mix.columns = ["risk_level", "count"]
+        tier_mix = filtered_df["risk_level"].value_counts().reset_index()
+        tier_mix.columns = ["tier", "count"]
 
         fig_pie = px.pie(
-            risk_mix,
-            names="risk_level",
+            tier_mix,
+            names="tier",
             values="count",
-            hole=0.55
+            hole=0.55,
+            color="tier",
+            color_discrete_map=TIER_COLORS,
+            category_orders={"tier": TIER_ORDER},
         )
-        fig_pie.update_layout(height=420)
-        st.plotly_chart(fig_pie, use_container_width=True)
+        fig_pie.update_traces(marker=dict(line=dict(color="#F2EDE4", width=2)))
+        st.plotly_chart(style_fig(fig_pie, 420), use_container_width=True, theme=None)
     else:
-        st.warning("No risk level data available.")
+        st.warning("No tier data available.")
 
 # ---------- Row 2 ----------
 left2, right2 = st.columns([1.2, 1])
 
 with left2:
-    st.subheader("5x5 Enterprise Risk Matrix")
+    st.subheader("5x5 Opportunity Matrix")
+    st.caption("Impact × readiness. Top-right cells are high-impact opportunities ready to move now.")
 
     matrix_df = pd.DataFrame(
         [(p, i) for p in range(1, 6) for i in range(1, 6)],
@@ -155,36 +211,20 @@ with left2:
         how="left"
     ).fillna({"count": 0})
 
-    def zone_color(prob, impact):
-        score = prob * impact
-        if score >= 15:
-            return "High"
-        elif score >= 8:
-            return "Medium"
-        return "Low"
-
-    matrix_df["zone"] = matrix_df.apply(
-        lambda row: zone_color(row["probability_level"], row["impact_level"]),
-        axis=1
-    )
-
-    color_map = {"Low": 0, "Medium": 1, "High": 2}
-    matrix_df["zone_code"] = matrix_df["zone"].map(color_map)
-
+    # Continuous score (1-25) so the blues deepen gradually toward the top-right
     z_values = []
     text_values = []
-
-    for prob in range(5, 0, -1):
-        row_colors = []
+    for readiness in range(5, 0, -1):
+        row_z = []
         row_text = []
         for impact in range(1, 6):
             match = matrix_df[
-                (matrix_df["probability_level"] == prob) &
+                (matrix_df["probability_level"] == readiness) &
                 (matrix_df["impact_level"] == impact)
             ].iloc[0]
-            row_colors.append(match["zone_code"])
+            row_z.append(readiness * impact)
             row_text.append(str(int(match["count"])))
-        z_values.append(row_colors)
+        z_values.append(row_z)
         text_values.append(row_text)
 
     fig_matrix = go.Figure(
@@ -196,56 +236,56 @@ with left2:
             x=[1, 2, 3, 4, 5],
             y=[5, 4, 3, 2, 1],
             colorscale=[
-                [0.0, "#2e7d32"],
-                [0.33, "#2e7d32"],
-                [0.34, "#f9a825"],
-                [0.66, "#f9a825"],
-                [0.67, "#c62828"],
-                [1.0, "#c62828"],
+                # Emerging (1-7): lightest blues; Promising (8-14): deepening blues;
+                # Top (15-25): terracotta. Score s maps to (s - 1) / 24.
+                [0.0, "#E3F1F6"],
+                [0.25, PALE_SKY],
+                [0.40, SKY],
+                [0.57, DEEP_SKY],
+                [0.575, TERRACOTTA],
+                [1.0, "#8F3F2B"],
             ],
-            zmin=0,
-            zmax=2,
+            zmin=1,
+            zmax=25,
+            xgap=3,
+            ygap=3,
             showscale=False,
-            hovertemplate="Impact: %{x}<br>Probability: %{y}<br>Risks: %{text}<extra></extra>"
+            hovertemplate="Impact: %{x}<br>Readiness: %{y}<br>Opportunities: %{text}<extra></extra>"
         )
     )
 
     fig_matrix.update_layout(
         xaxis_title="Impact",
-        yaxis_title="Probability",
-        height=520
+        yaxis_title="Readiness",
     )
+    style_fig(fig_matrix, 520)
+    fig_matrix.update_xaxes(showgrid=False)
+    fig_matrix.update_yaxes(showgrid=False)
 
-    st.plotly_chart(fig_matrix, use_container_width=True)
+    st.plotly_chart(fig_matrix, use_container_width=True, theme=None)
 
 with right2:
-    st.subheader("Top Risks")
+    st.subheader("Top Opportunities")
     if not filtered_df.empty:
-        top_risks = (
+        top = (
             filtered_df.sort_values(
                 ["risk_score", "impact_level", "probability_level"],
                 ascending=[False, False, False]
-            )[
-                [
-                    "risk_id",
-                    "risk_category",
-                    "owner",
-                    "risk_score",
-                    "risk_level"
-                ]
-            ]
+            )[["risk_id", "risk_category", "owner", "risk_score", "risk_level"]]
             .head(7)
+            .rename(columns=DISPLAY_NAMES)
         )
-        st.dataframe(top_risks, use_container_width=True, hide_index=True)
+        st.dataframe(top, use_container_width=True, hide_index=True)
     else:
-        st.warning("No top risks available.")
+        st.warning("No top opportunities available.")
 
 # ---------- Row 3 ----------
-st.subheader("Risk Score by Owner")
+st.subheader("Opportunity Score by Lead")
 if not filtered_df.empty:
     owner_scores = (
         filtered_df.groupby("owner", as_index=False)["risk_score"]
         .mean()
+        .round(1)
         .sort_values("risk_score", ascending=False)
     )
 
@@ -253,19 +293,19 @@ if not filtered_df.empty:
         owner_scores,
         x="owner",
         y="risk_score",
-        text="risk_score"
+        text="risk_score",
+        color_discrete_sequence=[SKY],
     )
     fig_owner.update_layout(
-        xaxis_title="Owner",
-        yaxis_title="Average Risk Score",
-        height=420
+        xaxis_title="Opportunity Lead",
+        yaxis_title="Average Opportunity Score",
     )
-    st.plotly_chart(fig_owner, use_container_width=True)
+    st.plotly_chart(style_fig(fig_owner, 420), use_container_width=True, theme=None)
 else:
-    st.warning("No owner score data available.")
+    st.warning("No lead score data available.")
 
 # ---------- Detailed table ----------
-st.subheader("Detailed Risk Register")
+st.subheader("Opportunity Register")
 
 display_cols = [
     "risk_id",
@@ -277,24 +317,25 @@ display_cols = [
     "risk_score",
     "risk_level"
 ]
-
 existing_cols = [col for col in display_cols if col in filtered_df.columns]
 
 if not filtered_df.empty:
     st.dataframe(
-        filtered_df[existing_cols].sort_values("risk_score", ascending=False),
+        filtered_df[existing_cols]
+        .sort_values("risk_score", ascending=False)
+        .rename(columns=DISPLAY_NAMES),
         use_container_width=True,
         hide_index=True
     )
 else:
-    st.warning("No detailed risks available for the selected filters.")
+    st.warning("No opportunities available for the selected filters.")
 
 # ---------- Download ----------
 st.subheader("Export")
-csv = filtered_df.to_csv(index=False).encode("utf-8")
+csv = filtered_df.rename(columns=DISPLAY_NAMES).to_csv(index=False).encode("utf-8")
 st.download_button(
-    label="Download filtered data as CSV",
+    label="Download filtered opportunity register (CSV)",
     data=csv,
-    file_name="filtered_risk_data.csv",
+    file_name="opportunity_register.csv",
     mime="text/csv"
 )
