@@ -1,5 +1,7 @@
 # Community Risk Intelligence Dashboard (2025)
 
+<a href="https://amandapacchacommunity.github.io/resume2026/portfolio.html"><img src="assets/amanda-paccha-mark.svg" alt="Amanda Paccha logo" width="24" height="24" align="absmiddle"></a> by [Amanda Paccha](https://amandapacchacommunity.github.io/resume2026/portfolio.html). See more of my work in the [portfolio](https://amandapacchacommunity.github.io/resume2026/portfolio.html).
+
 ## Overview
 This project demonstrates how open data concepts, simulated risk registers, and analytics can be used to identify community risk patterns and support better decision-making.
 
